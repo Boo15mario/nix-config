@@ -1,5 +1,16 @@
 { config, pkgs, modulesPath, ... }:
 
+let
+  # Desktop entry for access-os-installer (the package ships only a binary,
+  # no .desktop file), so the live session has a launchable installer.
+  installerDesktopItem = pkgs.makeDesktopItem {
+    name = "access-os-installer";
+    desktopName = "Install access-OS";
+    exec = "access-os-installer";
+    comment = "Install access-OS to disk";
+    categories = [ "System" ];
+  };
+in
 {
   imports = [
     "${modulesPath}/installer/cd-dvd/installation-cd-graphical-gnome.nix"
@@ -37,7 +48,14 @@
 
   # Packages to include in the ISO
   environment.systemPackages = with pkgs; [
-    (writeShellScriptBin "install-nixos" (builtins.readFile ../install-nixos.sh))
+    # The installer, wired into the live session: desktop entry in the app
+    # grid plus an autostart item so it launches at live-session login
+    # (the pattern upstream uses for its installer).
+    installerDesktopItem
+    (makeAutostartItem {
+      name = "access-os-installer";
+      package = installerDesktopItem;
+    })
     git
     jq
     aria2
@@ -72,8 +90,11 @@
     "x-scheme-handler/unknown" = "firefox.desktop";
   };
   
-  # Ensure the installer is available (should be by default in installation-cd-graphical-gnome, but explicit doesn't hurt if custom)
-  # The module imported above provides 'calamares' or 'nixos-install' tools typically.
+  # Installer story: access-os-installer (see access.nix) is this ISO's only
+  # installer. The stock Calamares variant module
+  # (installation-cd-graphical-calamares-gnome.nix) is deliberately NOT
+  # imported, and install-nixos.sh is not baked into the image - it stays in
+  # the repo root as a personal tool for Alek's own hosts.
   
   # Optional: nicer console font for accessibility
   console.font = "latarcyrheb-sun32";
