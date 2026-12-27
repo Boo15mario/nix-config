@@ -21,7 +21,6 @@
   boot.loader.efi.canTouchEfiVariables = true;
   
   boot.consoleLogLevel = 0;
-  boot.initrd.verbose = false;
   boot.kernelParams = [ "quiet" ];
   boot.kernelPackages = pkgs.linuxPackages_latest;
   boot.supportedFilesystems = [ "ntfs" "xfs" ];

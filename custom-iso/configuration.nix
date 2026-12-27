@@ -22,7 +22,6 @@
   };
   boot.kernelParams = [ "quiet" "splash" ];
   boot.consoleLogLevel = 0;
-  boot.initrd.verbose = false;
 
   isoImage.syslinuxTheme = ''
     MENU TITLE access-OS Custom Installer

@@ -36,7 +36,6 @@
     themePackages = [ pkgs.nixos-bgrt-plymouth ];
   };
   boot.consoleLogLevel = 0;
-  boot.initrd.verbose = false;
   boot.kernelParams = [ "quiet" "splash" ];
 boot.kernelPackages = pkgs.linuxPackages_latest;
   boot.supportedFilesystems = [ "ntfs" "xfs" ];
