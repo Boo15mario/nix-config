@@ -8,11 +8,11 @@
   imports =
     [ # Include the results of the hardware scan.
       ./hardware-configuration.nix
-      ./users.nix
+      ../common/server/users.nix
       ./hostname.nix
-      ./packages.nix
-       ./access.nix
-       #./samba.nix
+      ../common/server/packages.nix
+       ../common/server/access.nix
+       #../common/server/samba.nix
     ];
 
   # Bootloader.

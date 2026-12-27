@@ -8,15 +8,15 @@
   imports =
     [ # Include the results of the hardware scan.
       ./hardware-configuration.nix
-      ./users.nix
+      ../common/desktop/users.nix
       ./hostname.nix
-      ./packages.nix
+      ../common/desktop/packages.nix
       ./video.nix
-      ./audio.nix
-       ./system76.nix
-       ./access.nix
-       ./samba.nix
-       ./ollama.nix
+      ../common/desktop/audio.nix
+       ../common/desktop/system76.nix
+       ../common/desktop/access.nix
+       ../common/desktop/samba.nix
+       ../common/desktop/ollama.nix
     ];
 
   # Bootloader.
