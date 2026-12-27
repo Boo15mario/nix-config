@@ -16,7 +16,6 @@
        #../common/desktop/system76.nix
        ../common/desktop/access.nix
        ../common/desktop/samba.nix
-       ../common/desktop/ollama.nix
        ../common/desktop/gnome.nix
     ];
 
