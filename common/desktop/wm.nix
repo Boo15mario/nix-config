@@ -9,7 +9,7 @@
 # ship), sourced through the access-os-config flake input - no
 # vendored copy in this repo.
 
-{ config, pkgs, inputs, ... }:
+{ config, lib, pkgs, inputs, ... }:
 
 let
   cfgTree = inputs.access-os-config + "/wm-hyprland";
@@ -17,10 +17,9 @@ let
   # The shipped tree with its FHS paths rewritten: the seed's
   # defaults directory and the launcher's seed/Hyprland paths point
   # into this store path and at nixpkgs' Hyprland, so the scripts
-  # keep their shipped shape. (The seed also calls
-  # /usr/libexec/access-os-wm-migrate - the access-os CLI family
-  # has no Nix package yet; the seed invokes it with || true, so
-  # migrations simply do not run until it is packaged.)
+  # keep their shipped shape. The seed's migration-runner call
+  # points at the access-os-cli package (Access-nix), so pending
+  # migrations run at session start as on the RPM images.
   wmFiles = pkgs.runCommand "access-os-wm-hyprland" { } ''
     mkdir -p $out/bin $out/libexec $out/share/access-os $out/share/wayland-sessions
     cp -r ${cfgTree}/usr/share/access-os/wm-hyprland $out/share/access-os/wm-hyprland
@@ -33,7 +32,9 @@ let
       $out/share/wayland-sessions/accessos-hyprland.desktop
     substituteInPlace $out/libexec/access-os-hyprland-seed \
       --replace-fail "/usr/share/access-os/wm-hyprland" \
-        "$out/share/access-os/wm-hyprland"
+        "$out/share/access-os/wm-hyprland" \
+      --replace-fail "/usr/libexec/access-os-wm-migrate" \
+        "${pkgs.access-os-cli}/libexec/access-os-wm-migrate"
     substituteInPlace $out/bin/access-os-hyprland-session \
       --replace-fail "/usr/libexec/access-os-hyprland-seed" \
         "$out/libexec/access-os-hyprland-seed" \
@@ -42,6 +43,23 @@ let
       --replace-fail "/usr/bin/access-os-hyprland-session" \
         "$out/bin/access-os-hyprland-session"
   '';
+
+  # waygreet's settings: the shipped etc/greetd/waygreet.toml
+  # from access-os-config, with the two values that cannot be
+  # FHS paths on NixOS adjusted - Orca's store path (waygreet's
+  # compiled-in default is /usr/bin/orca) and the system
+  # profile's session directory as an extra session dir
+  # (waygreet otherwise scans only /usr/share/wayland-sessions).
+  waygreetToml =
+    lib.replaceStrings
+      [ "[accessibility]" ]
+      [ "[accessibility]\norca_path = \"${pkgs.orca}/bin/orca\"" ]
+      (builtins.readFile (inputs.access-os-config + "/etc/greetd/waygreet.toml"))
+    + ''
+
+      [sessions]
+      extra_dirs = [ "/run/current-system/sw/share/wayland-sessions" ]
+    '';
 
   # Files the RPM package seeds through /etc/skel (kept identical
   # to the tree's defaults; the seed script covers existing
@@ -66,39 +84,53 @@ in
     xwayland.enable = true;
   };
 
-  # Greeter: greetd. The WM images' greeter is waygreet, which is
-  # packaged neither in nixpkgs nor in Access-nix yet, so for now
-  # greetd starts the Access OS Hyprland session directly for the
-  # session user - no greeter UI, no password prompt. Once
-  # waygreet is packaged, the default_session command swaps to
-  # it and this goes back to being a normal greeter setup.
+  # Greeter: greetd + waygreet (Access-nix), wired the way the WM
+  # images wire it: waygreet runs inside cage under
+  # dbus-run-session, as the greeter user, so Orca and PipeWire
+  # come up in the greeter session. The session list waygreet
+  # offers comes from the wayland-sessions directories; the
+  # shipped session desktop file lands in the system profile's
+  # share/wayland-sessions via wmFiles below.
   services.greetd = {
     enable = true;
     settings.default_session = {
-      command = "${wmFiles}/bin/access-os-hyprland-session";
-      user = "alek";
+      command = "${pkgs.dbus}/bin/dbus-run-session ${pkgs.cage}/bin/cage -s -- ${pkgs.waygreet}/bin/waygreet";
+      user = "greeter";
     };
   };
 
-  # Session components the shipped config starts by name.
-  # waytray is Alek's own package (Access-nix; also in
-  # common/desktop/access.nix) and hypridle is started by the
-  # config's autostart, as on the RPM images. The rest of the
-  # way* family the autostart names - wayshell-panel,
-  # wayshell-launcher, waynotify, wayclip, waysounds, wayvol -
-  # and the access-os CLI have no Nix packages yet, so those
-  # autostart entries and bindings stay inert until they are
-  # packaged in Access-nix.
+  # Session components the shipped config starts by name - the
+  # whole way* family and the access-os CLI, all packaged in
+  # Access-nix at their Fedora versions (Dec 27, 2026): the
+  # autostart's wayshell-panel, waytray-daemon + waytray (via
+  # common/desktop/access.nix), waynotify, wayclip-daemon +
+  # wayclip and waysounds; the bindings' waynotify-client,
+  # wayvol, access-os, access-os-hotkeys and access-os-logoff;
+  # and waylock behind `access-os lock` and hypridle's lock_cmd.
+  # wayosd ships with the family as on the Fedora image (the
+  # spoken volume/brightness announcements).
   environment.systemPackages = with pkgs; [
     wmFiles
     hypridle
     foot
     caja
     brightnessctl
+    waygreet
+    wayshell
+    waynotify
+    wayclip
+    waysounds
+    wayvol
+    wayosd
+    waylock
+    access-os-cli
   ];
 
-  # /etc/skel seed, mirroring the RPM package.
-  environment.etc = builtins.listToAttrs (map
+  # /etc/skel seed, mirroring the RPM package, plus the
+  # waygreet settings file (see waygreetToml above).
+  environment.etc = {
+    "greetd/waygreet.toml".text = waygreetToml;
+  } // builtins.listToAttrs (map
     (f: {
       name = "skel/.config/hypr/${f}";
       value.source = cfgTree + "/etc/skel/.config/hypr/${f}";
