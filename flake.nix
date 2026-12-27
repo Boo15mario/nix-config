@@ -8,6 +8,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nur.url = "github:nix-community/NUR";
+    # The WM edition's shipped Hyprland config tree (source only,
+    # consumed by common/desktop/wm.nix).
+    access-os-config = {
+      url = "github:Boo15mario/access-os-config";
+      flake = false;
+    };
   };
 
   outputs = { self, nixpkgs, access-nix, nur, ... }@inputs:
