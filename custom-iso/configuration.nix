@@ -28,8 +28,10 @@ in
 
   boot.plymouth = {
     enable = true;
-    theme = "nixos-bgrt";
-    themePackages = [ pkgs.nixos-bgrt-plymouth ];
+    # access-OS's own theme (access-os-plymouth-theme in Access-nix, reached
+    # via the same overlay as the other access packages).
+    theme = "access-os-boot";
+    themePackages = [ pkgs.access-os-plymouth-theme ];
   };
   boot.kernelParams = [ "quiet" "splash" ];
   boot.consoleLogLevel = 0;
@@ -73,6 +75,13 @@ in
 
   # Enable accessibility features
   services.gnome.at-spi2-core.enable = true;
+
+  # Braille: BRLTTY daemon for braille displays.
+  services.brltty.enable = true;
+
+  # Speech synthesis: speech-dispatcher enabled explicitly, not left as a
+  # transitive dependency of Orca.
+  services.speechd.enable = true;
 
   # Configure Orca to autostart
   services.desktopManager.gnome = {

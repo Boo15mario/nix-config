@@ -11,6 +11,9 @@
     pkgs.emacs-pgtk
     pkgs.access-os-artwork
     pkgs.access-os-installer
+    # Console speech on the ttys (the hosts carry this; the ISO dropped it).
+    # nixpkgs has no espeakup service module - package only, as on the hosts.
+    pkgs.espeakup
   ];
 
   services.emacs.enable = true;
