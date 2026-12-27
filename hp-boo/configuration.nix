@@ -17,6 +17,7 @@
        ../common/desktop/access.nix
        ../common/desktop/samba.nix
        ../common/desktop/ollama.nix
+       ../common/desktop/gnome.nix
     ];
 
   # Bootloader.
@@ -52,7 +53,6 @@ boot.kernelPackages = pkgs.linuxPackages_latest;
 services.flatpak.enable = true;
 
 
-
   # Set your time zone.
   time.timeZone = "America/Chicago";
 
@@ -71,59 +71,6 @@ services.flatpak.enable = true;
     LC_TIME = "en_US.UTF-8";
   };
 
-  # Enable the X11 windowing system.
-  services.xserver.enable = true;
-
-  # Enable the GNOME Desktop Environment.
-  services.displayManager.gdm.enable = true;
-  services.desktopManager.gnome.enable = true;
-#services.desktopManager.plasma6.enable = true;
-#services.displayManager.autoLogin.enable = true;
-services.displayManager.defaultSession = "gnome";
-services.gnome.at-spi2-core.enable = true;
-services.gnome.gnome-keyring.enable = true;
-environment.gnome.excludePackages = with pkgs; [
-  gnome-tour
-  gnome-weather
-  gnome-clocks
-  gnome-maps
-  gnome-software
-  epiphany
-  gnome-calendar
-  gnome-contacts
-  geary
-];
-qt = {
-  enable = true;
-  platformTheme = "gnome";
-  style = "breeze";
-};
-programs.dconf = {
-  enable = true;
-  profiles.user.databases = [
-    {
-      settings = {
-        "org/gnome/desktop/interface" = {
-          gtk-theme = "Breeze-Dark";
-          icon-theme = "breeze-dark";
-          cursor-theme = "Breeze_Dark";
-          color-scheme = "prefer-dark";
-        };
-        "org/gnome/desktop/sound" = {
-          theme-name = "ocean";
-        };
-        "org/gnome/shell" = {
-          disable-user-extensions = false;
-          enabled-extensions = pkgs.lib.gvariant.mkArray [
-            "no-overview@fthx"
-            "notification-timeout@chlumskyvaclav.gmail.com"
-            "overviewbackground@github.com.orbitcorrection"
-          ];
-        };
-      };
-    }
-  ];
-};
 programs.appimage = {
   enable = true;
   binfmt = true;
@@ -151,17 +98,6 @@ programs.nix-ld.enable = true;
   services.printing.enable = true;
 
 
-environment = {
-  variables = {
-    GTK_MODULES = "gail:atk-bridge:canberra-gtk-module";
-    ACCESSIBILITY_ENABLED = "1";
-  };
-  # Helps Electron/Chromium apps behave on Wayland
-  sessionVariables = {
-    NIXOS_OZONE_WL = "1";
-    KDE_COLOR_SCHEME = "BreezeDark";
-  };
-};
 virtualisation.docker.enable = true;
 virtualisation.libvirtd.enable = true;
 programs.virt-manager.enable = true;
