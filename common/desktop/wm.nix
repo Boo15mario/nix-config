@@ -135,6 +135,12 @@ in
   # and waylock behind `access-os lock` and hypridle's lock_cmd.
   # wayosd ships with the family as on the Fedora image (the
   # spoken volume/brightness announcements).
+  # glib is here for its gsettings binary: the config tree's
+  # migrations run at session start and call gsettings by
+  # name (Release 10's 2026122801 selects the sound theme
+  # with it). kdePackages.ocean-sound-theme provides the
+  # Ocean theme files that migration selects
+  # (share/sounds/ocean in the system profile).
   environment.systemPackages = with pkgs; [
     wmFiles
     cajaOverrides
@@ -142,6 +148,8 @@ in
     foot
     caja
     brightnessctl
+    glib
+    kdePackages.ocean-sound-theme
     waygreet
     wayshell
     waynotify
