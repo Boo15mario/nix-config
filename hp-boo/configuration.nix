@@ -32,8 +32,8 @@
   boot.loader.timeout = 2;
   boot.plymouth = {
     enable = true;
-    theme = "nixos-bgrt";
-    themePackages = [ pkgs.nixos-bgrt-plymouth ];
+    theme = "access-os-boot";
+    themePackages = [ pkgs.access-os-plymouth-theme ];
   };
   boot.consoleLogLevel = 0;
   boot.kernelParams = [ "quiet" "splash" ];
