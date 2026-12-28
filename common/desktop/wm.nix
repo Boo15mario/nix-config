@@ -19,11 +19,16 @@ let
   # into this store path and at nixpkgs' Hyprland, so the scripts
   # keep their shipped shape. The seed's migration-runner call
   # points at the access-os-cli package (Access-nix), so pending
-  # migrations run at session start as on the RPM images.
+  # migrations run at session start as on the RPM images. The
+  # seeded autostart.lua's seed invocation is rewritten the same
+  # way (it is the every-login entry point for the seed).
   wmFiles = pkgs.runCommand "access-os-wm-hyprland" { } ''
     mkdir -p $out/bin $out/libexec $out/share/access-os $out/share/wayland-sessions
     cp -r ${cfgTree}/usr/share/access-os/wm-hyprland $out/share/access-os/wm-hyprland
     chmod -R u+w $out/share/access-os/wm-hyprland
+    substituteInPlace $out/share/access-os/wm-hyprland/defaults/hypr/accessos/autostart.lua \
+      --replace-fail "/usr/libexec/access-os-hyprland-seed" \
+        "$out/libexec/access-os-hyprland-seed"
     install -Dm755 ${cfgTree}/usr/libexec/access-os-hyprland-seed \
       $out/libexec/access-os-hyprland-seed
     install -Dm755 ${cfgTree}/usr/bin/access-os-hyprland-session \
@@ -42,6 +47,27 @@ let
     substituteInPlace $out/share/wayland-sessions/accessos-hyprland.desktop \
       --replace-fail "/usr/bin/access-os-hyprland-session" \
         "$out/bin/access-os-hyprland-session"
+  '';
+
+  # The tree's Caja gschema override (wm/usr/share/glib-2.0/
+  # schemas/60-access-os-caja.gschema.override: Caja is the
+  # session's file manager, never its desktop handler), packaged
+  # the way nixpkgs' own desktop overrides are - the MATE/GNOME
+  # nixos-gsettings-overrides pattern. The schemas it overrides
+  # (Caja's and mate-desktop's) are compiled together with the
+  # override into a gsettings-schemas dir, and wm.nix points
+  # NIX_GSETTINGS_OVERRIDES_DIR at it below, which is what makes
+  # the compiled override actually take effect in the session.
+  cajaOverrides = pkgs.runCommand "access-os-wm-gsettings-overrides" { } ''
+    data_dir="$out/share/gsettings-schemas/access-os-wm-overrides"
+    schema_dir="$data_dir/glib-2.0/schemas"
+    mkdir -p "$schema_dir"
+    cp "${pkgs.glib.getSchemaPath pkgs.caja}"/*.xml "$schema_dir"
+    cp "${pkgs.glib.getSchemaPath pkgs.mate-desktop}"/*.xml "$schema_dir"
+    install -m644 ${inputs.access-os-config}/wm/usr/share/glib-2.0/schemas/60-access-os-caja.gschema.override \
+      "$schema_dir/60-access-os-caja.gschema.override"
+    chmod -R a+w "$data_dir"
+    ${pkgs.glib.dev}/bin/glib-compile-schemas --strict "$schema_dir"
   '';
 
   # waygreet's settings: the shipped etc/greetd/waygreet.toml
@@ -111,6 +137,7 @@ in
   # spoken volume/brightness announcements).
   environment.systemPackages = with pkgs; [
     wmFiles
+    cajaOverrides
     hypridle
     foot
     caja
@@ -135,7 +162,15 @@ in
       name = "skel/.config/hypr/${f}";
       value.source = cfgTree + "/etc/skel/.config/hypr/${f}";
     })
-    skelHypr);
+    skelHypr) // {
+    # The skel autostart.lua is byte-identical to the defaults
+    # copy in the tree; source it from wmFiles instead, where its
+    # /usr/libexec seed path is rewritten to the store seed, so
+    # new accounts get the same working every-login seeding and
+    # migration pass as seeded existing accounts.
+    "skel/.config/hypr/accessos/autostart.lua".source =
+      wmFiles + "/share/access-os/wm-hyprland/defaults/hypr/accessos/autostart.lua";
+  };
 
   # Session accessibility wiring - the same values gnome.nix
   # sets for the GNOME session (GTK a11y modules, accessibility
@@ -146,5 +181,17 @@ in
   };
   environment.sessionVariables = {
     NIXOS_OZONE_WL = "1";
+    # Where the patched glib looks for vendor GSettings
+    # overrides - the Caja override compiled into cajaOverrides
+    # above (the same mechanism the GNOME and MATE modules use
+    # for their nixos-gsettings-overrides).
+    NIX_GSETTINGS_OVERRIDES_DIR =
+      "${cajaOverrides}/share/gsettings-schemas/access-os-wm-overrides/glib-2.0/schemas";
   };
+
+  # NixOS's default pathsToLink does not cover wayland-sessions,
+  # so without this the session .desktop file wmFiles ships never
+  # lands in the system profile - and waygreet's extra_dirs entry
+  # above points at exactly that directory.
+  environment.pathsToLink = [ "/share/wayland-sessions" ];
 }
