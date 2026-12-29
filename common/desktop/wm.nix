@@ -28,7 +28,9 @@ let
     chmod -R u+w $out/share/access-os/wm-hyprland
     substituteInPlace $out/share/access-os/wm-hyprland/defaults/hypr/accessos/autostart.lua \
       --replace-fail "/usr/libexec/access-os-hyprland-seed" \
-        "$out/libexec/access-os-hyprland-seed"
+        "$out/libexec/access-os-hyprland-seed" \
+      --replace-fail "/usr/libexec/access-os-sound-play" \
+        "${pkgs.access-os-cli}/libexec/access-os-sound-play"
     install -Dm755 ${cfgTree}/usr/libexec/access-os-hyprland-seed \
       $out/libexec/access-os-hyprland-seed
     install -Dm755 ${cfgTree}/usr/bin/access-os-hyprland-session \
@@ -49,21 +51,32 @@ let
         "$out/bin/access-os-hyprland-session"
   '';
 
-  # The tree's Caja gschema override (wm/usr/share/glib-2.0/
-  # schemas/60-access-os-caja.gschema.override: Caja is the
-  # session's file manager, never its desktop handler), packaged
-  # the way nixpkgs' own desktop overrides are - the MATE/GNOME
-  # nixos-gsettings-overrides pattern. The schemas it overrides
-  # (Caja's and mate-desktop's) are compiled together with the
-  # override into a gsettings-schemas dir, and wm.nix points
-  # NIX_GSETTINGS_OVERRIDES_DIR at it below, which is what makes
-  # the compiled override actually take effect in the session.
-  cajaOverrides = pkgs.runCommand "access-os-wm-gsettings-overrides" { } ''
+  # The session's compiled GSettings schemas, packaged the way
+  # nixpkgs' own desktop overrides are - the MATE/GNOME
+  # nixos-gsettings-overrides pattern. Two things are compiled
+  # together into one gsettings-schemas dir, and wm.nix points
+  # NIX_GSETTINGS_OVERRIDES_DIR at it below (the patched glib
+  # prepends that dir to its schema sources):
+  #   * the tree's Caja gschema override (wm/usr/share/glib-2.0/
+  #     schemas/60-access-os-caja.gschema.override: Caja is the
+  #     session's file manager, never its desktop handler),
+  #     together with the schemas it overrides (Caja's and
+  #     mate-desktop's) - the original purpose of this dir;
+  #   * gsettings-desktop-schemas. The bare WM session links no
+  #     org.gnome.desktop schemas into any profile schema path,
+  #     so gsettings in the session answered "No such schema:
+  #     org.gnome.desktop.sound" and Release 10's Ocean
+  #     migration could not set theme-name (and recorded itself
+  #     done anyway; Release 11's 2026122901 repairs that).
+  #     Compiling the desktop schemas into this dir makes them
+  #     reachable in the session, greeter included.
+  wmSchemas = pkgs.runCommand "access-os-wm-gsettings-overrides" { } ''
     data_dir="$out/share/gsettings-schemas/access-os-wm-overrides"
     schema_dir="$data_dir/glib-2.0/schemas"
     mkdir -p "$schema_dir"
     cp "${pkgs.glib.getSchemaPath pkgs.caja}"/*.xml "$schema_dir"
     cp "${pkgs.glib.getSchemaPath pkgs.mate-desktop}"/*.xml "$schema_dir"
+    cp "${pkgs.glib.getSchemaPath pkgs.gsettings-desktop-schemas}"/*.xml "$schema_dir"
     install -m644 ${inputs.access-os-config}/wm/usr/share/glib-2.0/schemas/60-access-os-caja.gschema.override \
       "$schema_dir/60-access-os-caja.gschema.override"
     chmod -R a+w "$data_dir"
@@ -130,7 +143,9 @@ in
   # Access-nix at their Fedora versions (Dec 27, 2026): the
   # autostart's wayshell-panel, waytray-daemon + waytray (via
   # common/desktop/access.nix), waynotify, wayclip-daemon +
-  # wayclip and waysounds; the bindings' waynotify-client,
+  # wayclip (waysounds stays packaged with the family but is
+  # no longer autostarted on Hyprland - Release 11; it speaks
+  # only MiracleWM's IPC); the bindings' waynotify-client,
   # wayvol, access-os, access-os-hotkeys and access-os-logoff;
   # and waylock behind `access-os lock` and hypridle's lock_cmd.
   # wayosd ships with the family as on the Fedora image (the
@@ -143,7 +158,7 @@ in
   # (share/sounds/ocean in the system profile).
   environment.systemPackages = with pkgs; [
     wmFiles
-    cajaOverrides
+    wmSchemas
     hypridle
     foot
     caja
@@ -190,11 +205,12 @@ in
   environment.sessionVariables = {
     NIXOS_OZONE_WL = "1";
     # Where the patched glib looks for vendor GSettings
-    # overrides - the Caja override compiled into cajaOverrides
-    # above (the same mechanism the GNOME and MATE modules use
-    # for their nixos-gsettings-overrides).
+    # overrides - the schemas compiled into wmSchemas above
+    # (the Caja override plus gsettings-desktop-schemas; the
+    # same mechanism the GNOME and MATE modules use for their
+    # nixos-gsettings-overrides).
     NIX_GSETTINGS_OVERRIDES_DIR =
-      "${cajaOverrides}/share/gsettings-schemas/access-os-wm-overrides/glib-2.0/schemas";
+      "${wmSchemas}/share/gsettings-schemas/access-os-wm-overrides/glib-2.0/schemas";
   };
 
   # NixOS's default pathsToLink does not cover wayland-sessions,
@@ -202,4 +218,20 @@ in
   # lands in the system profile - and waygreet's extra_dirs entry
   # above points at exactly that directory.
   environment.pathsToLink = [ "/share/wayland-sessions" ];
+
+  # The AT-SPI accessibility bus. On the WM images the bus is a
+  # systemd user unit from the distro at-spi2-core package; the
+  # NixOS module does the equivalent wiring: it links
+  # at-spi2-core's D-Bus services (org.a11y.Bus) and its
+  # at-spi-dbus-bus systemd user unit into the system profile.
+  # Without it nothing provides org.a11y.Bus, and Orca - in the
+  # user session and in waygreet's greeter session alike - died
+  # on startup with dasbus' "The name is not activatable"
+  # (Dec 28 boot test). The module's disabled branch is also
+  # what sets NO_AT_BRIDGE=1 / GTK_A11Y=none, both seen set in
+  # the boot-test session, which is why this is an enable and
+  # not just a package add. (GNOME hosts get the same module
+  # from gnome.nix's own dependency chain; this is wm.nix-only,
+  # so they do not drift.)
+  services.gnome.at-spi2-core.enable = true;
 }
