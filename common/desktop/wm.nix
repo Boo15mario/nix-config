@@ -30,7 +30,9 @@ let
       --replace-fail "/usr/libexec/access-os-hyprland-seed" \
         "$out/libexec/access-os-hyprland-seed" \
       --replace-fail "/usr/libexec/access-os-sound-play" \
-        "${pkgs.access-os-cli}/libexec/access-os-sound-play"
+        "${pkgs.access-os-cli}/libexec/access-os-sound-play" \
+      --replace-fail "/usr/libexec/access-os-waytray-supervise" \
+        "${pkgs.access-os-cli}/libexec/access-os-waytray-supervise"
     install -Dm755 ${cfgTree}/usr/libexec/access-os-hyprland-seed \
       $out/libexec/access-os-hyprland-seed
     install -Dm755 ${cfgTree}/usr/bin/access-os-hyprland-session \
