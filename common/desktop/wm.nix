@@ -138,6 +138,25 @@ in
     };
   };
 
+  # The greeter user needs a writable home. The greetd module
+  # creates it as a system user with no home set, so it lands on
+  # /var/empty (mode 555, root-owned). Orca - which waygreet
+  # spawns in the greeter session - creates its prefs dirs under
+  # $HOME/.local/share at startup (orca 51.1's
+  # _create_prefs_dirs) and exits on the uncaught
+  # PermissionError when it cannot: greeter Orca died ~0.2 s
+  # after spawn with "PermissionError: [Errno 1] Operation not
+  # permitted: '/var/empty/.local'" (Dec 29 greeter diagnosis -
+  # strace of a fresh greeter start), leaving a zombie waygreet
+  # never reaps, which then also blocks any later
+  # `orca --replace` (its cleanup() pgrep-matches the zombie
+  # forever). The WM images' greeter user has a real home;
+  # match that.
+  users.users.greeter = {
+    home = "/var/lib/greeter";
+    createHome = true;
+  };
+
   # Session components the shipped config starts by name - the
   # whole way* family and the access-os CLI, all packaged in
   # Access-nix at their Fedora versions (Dec 27, 2026): the
