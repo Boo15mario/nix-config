@@ -9,11 +9,11 @@
         "treefmt-nix": "treefmt-nix"
       },
       "locked": {
-        "lastModified": 1798579767,
-        "narHash": "sha256-aOMpoU/M7XzVauOOR3coMDYLAdu04SKHxiYgl2A4QYU=",
+        "lastModified": 1798580304,
+        "narHash": "sha256-Rmz13bTnaXudBu7P62i4yxkoPhjETtn3ywh8nJKXOd4=",
         "owner": "boo15mario",
         "repo": "access-nix",
-        "rev": "9a0e4e923c239c82df82a25c8bcc70f070cbb199",
+        "rev": "92602f5d9e19a1485fedbd09145995e01e6d9466",
         "type": "github"
       },
       "original": {
@@ -25,11 +25,11 @@
     "access-os-config": {
       "flake": false,
       "locked": {
-        "lastModified": 1798579727,
-        "narHash": "sha256-D3yuagS5ipXPrH06Z0q4UzKtiK829J9MnIdXeYkrUMQ=",
+        "lastModified": 1798580289,
+        "narHash": "sha256-iVFQ8ru+Pmh42gppsofmmx49ulQ6BgbdRI8y6MEIqjU=",
         "owner": "Boo15mario",
         "repo": "access-os-config",
-        "rev": "6520b937c0f05402d9af5d900e899c8e403f5e69",
+        "rev": "4ad364061e162020d4d5e12c94babbbcdeb5ccc5",
         "type": "github"
       },
       "original": {
