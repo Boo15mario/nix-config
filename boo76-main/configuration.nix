@@ -144,7 +144,6 @@ programs.virt-manager.enable = true;
 
   # System packages live in packages.nix.
 
-#hardware.nvidia.package = config.boot.kernelPackages.nvidiaPackages.stable;
   # Video config lives in video.nix.
   # Some programs need SUID wrappers, can be configured further or are
   # started in user sessions.
