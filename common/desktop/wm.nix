@@ -14,6 +14,17 @@
 let
   cfgTree = inputs.access-os-config + "/wm-hyprland";
 
+  # Native Hyprland 0.57 Lua plugin declaration: Hyprland manages
+  # loading/reloading it, with the ABI-matched Access-nix output in
+  # the closure. Keep user config untouched, including existing users
+  # whose config was seeded before the announcer was packaged.
+  # The launcher installs this generated entry point beside their
+  # config so relative require paths and config watching still work.
+  wmEntryPoint = pkgs.writeText "access-os-nixos-hyprland.lua" ''
+    hl.plugin.load("${pkgs.hypr-access-announcer}/lib/hypr-access/hypr-access-announcer.so")
+    require("./hyprland.lua")
+  '';
+
   # The shipped tree with its FHS paths rewritten: the seed's
   # defaults directory and the launcher's seed/Hyprland paths point
   # into this store path and at nixpkgs' Hyprland, so the scripts
@@ -47,7 +58,9 @@ let
     substituteInPlace $out/bin/access-os-hyprland-session \
       --replace-fail "/usr/libexec/access-os-hyprland-seed" \
         "$out/libexec/access-os-hyprland-seed" \
-      --replace-fail "/usr/bin/Hyprland" "${pkgs.hyprland}/bin/Hyprland"
+      --replace-fail 'exec /usr/bin/Hyprland' \
+        'install -m644 ${wmEntryPoint} "$HOME/.config/hypr/.access-os-nixos.lua"
+    exec ${pkgs.hyprland}/bin/Hyprland --config "$HOME/.config/hypr/.access-os-nixos.lua"'
     substituteInPlace $out/share/wayland-sessions/accessos-hyprland.desktop \
       --replace-fail "/usr/bin/access-os-hyprland-session" \
         "$out/bin/access-os-hyprland-session"
