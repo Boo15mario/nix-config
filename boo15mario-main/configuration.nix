@@ -12,7 +12,6 @@
       ./hostname.nix
       ../common/server/packages.nix
        ../common/server/access.nix
-       #../common/server/samba.nix
     ];
 
   # Bootloader.
