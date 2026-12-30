@@ -7,6 +7,8 @@
 { config, pkgs, ... }:
 
 {
+  imports = [ ./a11y-env.nix ];
+
   # Enable the X11 windowing system.
   services.xserver.enable = true;
 
@@ -90,10 +92,8 @@ programs.dconf = {
 };
 
 environment = {
-  variables = {
-    GTK_MODULES = "gail:atk-bridge:canberra-gtk-module";
-    ACCESSIBILITY_ENABLED = "1";
-  };
+  # GTK_MODULES and ACCESSIBILITY_ENABLED are set in
+  # a11y-env.nix, shared with the WM module.
   # Helps Electron/Chromium apps behave on Wayland
   sessionVariables = {
     NIXOS_OZONE_WL = "1";

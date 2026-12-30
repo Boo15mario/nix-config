@@ -130,6 +130,8 @@ let
   ];
 in
 {
+  imports = [ ./a11y-env.nix ];
+
   # Hyprland. nixpkgs at the current pin ships 0.57.2 - the exact
   # version the shipped Lua config targets (0.57 reads only
   # hyprland.lua). Set the defaults we depend on explicitly.
@@ -229,13 +231,9 @@ in
       wmFiles + "/share/access-os/wm-hyprland/defaults/hypr/accessos/autostart.lua";
   };
 
-  # Session accessibility wiring - the same values gnome.nix
-  # sets for the GNOME session (GTK a11y modules, accessibility
-  # flag, Wayland for Electron/Chromium apps).
-  environment.variables = {
-    GTK_MODULES = "gail:atk-bridge:canberra-gtk-module";
-    ACCESSIBILITY_ENABLED = "1";
-  };
+  # Session accessibility wiring (GTK_MODULES and
+  # ACCESSIBILITY_ENABLED) is set in a11y-env.nix, shared with
+  # the GNOME module.
   environment.sessionVariables = {
     NIXOS_OZONE_WL = "1";
     # Where the patched glib looks for vendor GSettings
