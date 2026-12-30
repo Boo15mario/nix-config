@@ -1,7 +1,8 @@
-{ config, pkgs, ... }:
+{ config, pkgs, lib, ... }:
 {
   # List packages installed in system profile. To search, run:
   # $ nix search wget
+  # Do not ship gdm-settings on GNOME; retain the exact WM package list.
   environment.systemPackages = with pkgs; [
     nano # Do not forget to add an editor to edit configuration.nix! The Nano editor is also installed by default.
     wget
@@ -50,7 +51,7 @@
     wineWow64Packages.stable
     winetricks
     lutris
-    gdm-settings
+  ] ++ lib.optional (!config.services.desktopManager.gnome.enable) pkgs.gdm-settings ++ (with pkgs; [
     # Printing and Samba
     hplip
     system-config-printer
@@ -73,7 +74,7 @@
     nixos-artwork.wallpapers.nineish
     nixos-artwork.wallpapers.catppuccin-mocha
     nixos-artwork.wallpapers.simple-dark-gray
-  ];
+  ]);
 
 
 }

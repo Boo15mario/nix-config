@@ -3,10 +3,11 @@
 {
   # The overlay for access-nix is now handled in the root flake.nix
 
+  # waytray is WM-only; keep its position/package unchanged for WM hosts.
   environment.systemPackages = [
     pkgs.access-launcher
     pkgs.universal-startup-manager
-    pkgs.waytray
+  ] ++ lib.optional (!config.services.desktopManager.gnome.enable) pkgs.waytray ++ [
     pkgs.gtkmud
     pkgs.emacs-pgtk
     pkgs.espeakup
