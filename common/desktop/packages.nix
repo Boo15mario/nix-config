@@ -48,6 +48,7 @@
     fastfetch
     htop
     speedtest-cli
+    muse-cli
     wineWow64Packages.stable
     winetricks
     lutris
