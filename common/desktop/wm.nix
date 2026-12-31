@@ -20,8 +20,12 @@ let
   # whose config was seeded before the announcer was packaged.
   # The launcher installs this generated entry point beside their
   # config so relative require paths and config watching still work.
+  # Alek's Linda launch bind (Super+Alt+N) lives here too, for the
+  # same reason: it is this configuration's bind, not the user's,
+  # and it names the packaged reader by its store path.
   wmEntryPoint = pkgs.writeText "access-os-nixos-hyprland.lua" ''
     hl.plugin.load("${pkgs.hypr-access-announcer}/lib/hypr-access/hypr-access-announcer.so")
+    hl.bind("SUPER + ALT + N", hl.dsp.exec_cmd("${pkgs.lnvda}/bin/linda"), { description = "Linda (NVDA) screen reader" })
     require("./hyprland.lua")
   '';
 

@@ -86,6 +86,19 @@ programs.dconf = {
             "overviewbackground@github.com.orbitcorrection"
           ];
         };
+        # Alek's Linda launch shortcut (Super+Alt+N), the GNOME
+        # counterpart of the WM session's Hyprland bind: a custom
+        # keybinding naming the packaged reader by its store path.
+        "org/gnome/settings-daemon/plugins/media-keys" = {
+          custom-keybindings = pkgs.lib.gvariant.mkArray [
+            "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom0/"
+          ];
+        };
+        "org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom0" = {
+          binding = "<Super><Alt>n";
+          command = "${pkgs.lnvda}/bin/linda";
+          name = "Linda (NVDA) screen reader";
+        };
       };
     }
   ];
