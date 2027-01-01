@@ -26,6 +26,11 @@ let
   wmEntryPoint = pkgs.writeText "access-os-nixos-hyprland.lua" ''
     hl.plugin.load("${pkgs.hypr-access-announcer}/lib/hypr-access/hypr-access-announcer.so")
     hl.bind("SUPER + ALT + N", hl.dsp.exec_cmd("${pkgs.lnvda}/bin/linda"), { description = "Linda (NVDA) screen reader" })
+    -- Lazy XWayland, as in Omarchy's quattro branch: the X server
+    -- starts when the first X11 client connects instead of sitting
+    -- resident from login. Set here so it holds even for users whose
+    -- seeded config predates the shipped tree gaining the default.
+    hl.config({ xwayland = { lazy = true } })
     require("./hyprland.lua")
   '';
 
