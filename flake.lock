@@ -25,11 +25,11 @@
     "access-os-config": {
       "flake": false,
       "locked": {
-        "lastModified": 1798580289,
-        "narHash": "sha256-iVFQ8ru+Pmh42gppsofmmx49ulQ6BgbdRI8y6MEIqjU=",
+        "lastModified": 1798774345,
+        "narHash": "sha256-u4PlkQUCsajavgvd3E+QGcdUEI/6CLWYocAMxjBy2Zw=",
         "owner": "Boo15mario",
         "repo": "access-os-config",
-        "rev": "4ad364061e162020d4d5e12c94babbbcdeb5ccc5",
+        "rev": "d5adbee466a99a18f9c295422008ed858e073df7",
         "type": "github"
       },
       "original": {
