@@ -9,11 +9,11 @@
         "treefmt-nix": "treefmt-nix"
       },
       "locked": {
-        "lastModified": 1798678318,
-        "narHash": "sha256-kgSq7kH+e/b6WyZdVCFek6ZDlKydviB3S8HDDJ0lLYU=",
+        "lastModified": 1798900008,
+        "narHash": "sha256-QcYh4B0IpUYtM3+mnsqvru5khkhRygUgHEktKA1bGfg=",
         "owner": "boo15mario",
         "repo": "access-nix",
-        "rev": "c8efa515e2d041dc45f8de04ab2f97bbe02c1869",
+        "rev": "eaa24468a24485f33dff68ee1d89e72f8ecc8489",
         "type": "github"
       },
       "original": {
